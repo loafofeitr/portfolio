@@ -11,6 +11,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOG_SHEET_NAME = 'Логи';
 const LOG_HEADER = ['Дата', 'Событие', 'Страница', 'Устройство', 'Откуда', 'Язык', 'Подробности'];
 const LOG_EVENTS = ['открытие страницы', 'отправка формы', 'сохранение сообщения', 'ошибка'];
+// Из браузера принимаются не все события: «сохранение сообщения» пишет только сам скрипт.
+const CLIENT_LOG_EVENTS = ['открытие страницы', 'отправка формы', 'ошибка'];
 const LOG_FIELD_MAX = 200;
 const LOG_DETAILS_MAX = 500;
 const LOG_KEEP_DAYS = 90;
@@ -33,7 +35,7 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
 
     if (data.type === 'log') {
-      writeLog_(data);
+      writeLog_(data, CLIENT_LOG_EVENTS);
       return reply_({ ok: true });
     }
     return handleMessage_(data);
@@ -88,16 +90,25 @@ function deleteOldMessages() {
 }
 
 // Запускается триггером раз в сутки: удаляет логи старше LOG_KEEP_DAYS дней.
-// Логи добавляются по порядку, поэтому старые строки идут подряд сверху.
+// Проверяется каждая строка (лист могли отсортировать), подряд идущие старые
+// строки удаляются одним блоком, снизу вверх.
 function deleteOldLogs() {
   const sheet = getLogSheet_();
   const last = sheet.getLastRow();
   if (last < 2) return;
   const cutoff = new Date(Date.now() - LOG_KEEP_DAYS * DAY_MS);
-  const dates = sheet.getRange(2, 1, last - 1, 1).getValues();
-  let old = 0;
-  while (old < dates.length && dates[old][0] instanceof Date && dates[old][0] < cutoff) old++;
-  if (old > 0) sheet.deleteRows(2, old);
+  const dates = sheet.getRange(1, 1, last, 1).getValues();
+  let runEnd = 0;
+  for (let row = last; row >= 2; row--) {
+    const date = dates[row - 1][0];
+    const old = date instanceof Date && date < cutoff;
+    if (old && !runEnd) runEnd = row;
+    if (runEnd && (!old || row === 2)) {
+      const runStart = old ? row : row + 1;
+      sheet.deleteRows(runStart, runEnd - runStart + 1);
+      runEnd = 0;
+    }
+  }
 }
 
 // Запускается триггером раз в сутки: письмо со сводкой ошибок за 24 часа, если они были.
@@ -131,8 +142,8 @@ function sendErrorDigest() {
   });
 }
 
-function writeLog_(entry) {
-  if (LOG_EVENTS.indexOf(entry.event) === -1 || !underLogLimit_()) return;
+function writeLog_(entry, allowedEvents) {
+  if (allowedEvents.indexOf(entry.event) === -1 || !underLogLimit_()) return;
   getLogSheet_().appendRow([
     new Date(),
     entry.event,
@@ -147,7 +158,7 @@ function writeLog_(entry) {
 // Записи, которые делает сам скрипт. Сбой лога не должен ломать обработку сообщения.
 function safeLog_(event, details) {
   try {
-    writeLog_({ event: event, page: 'главная', details: details });
+    writeLog_({ event: event, page: 'главная', details: details }, LOG_EVENTS);
   } catch (err) {
     console.error('Не удалось записать лог: ' + err);
   }

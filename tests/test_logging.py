@@ -162,6 +162,17 @@ class AppsScriptLogsTest(unittest.TestCase):
         for event in ('открытие страницы', 'отправка формы', 'сохранение сообщения', 'ошибка'):
             self.assertIn("'%s'" % event, self.code)
 
+    def test_browser_cannot_log_message_saving(self):
+        match = re.search(r'CLIENT_LOG_EVENTS\s*=\s*\[([^\]]*)\]', self.code)
+        self.assertTrue(match)
+        self.assertNotIn('сохранение сообщения', match.group(1))
+        self.assertRegex(self.code, r"writeLog_\(data, CLIENT_LOG_EVENTS\)")
+
+    def test_cleanup_checks_every_row(self):
+        body = self.code[self.code.index('function deleteOldLogs'):]
+        body = body[:body.index('\n}\n')]
+        self.assertNotIn('while', body)
+
     def test_keep_90_days(self):
         self.assertRegex(self.code, r'LOG_KEEP_DAYS\s*=\s*90\b')
 
