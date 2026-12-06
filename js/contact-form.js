@@ -1,5 +1,4 @@
-// Адрес веб-приложения Google Apps Script (см. docs/contact-form.md). Не секретный.
-const CONTACT_FORM_URL = 'https://script.google.com/macros/s/AKfycbzrSkl71rhrKknSRmYWqc4325CpgmqcYEYdifqcNZY0yNPID-iJ9Q4b_329rY-sm0UA/exec';
+// Форма обратной связи. Адрес скрипта Google (SCRIPT_URL) лежит в js/config.js.
 const CONTACT_FORM_TIMEOUT_MS = 15000;
 const MESSAGE_MAX_LENGTH = 1000;
 
@@ -32,19 +31,29 @@ const MESSAGE_MAX_LENGTH = 1000;
     button.textContent = sending ? 'Отправляем…' : buttonText;
   }
 
+  function log(details) {
+    if (typeof window.siteLog === 'function') window.siteLog('отправка формы', details);
+  }
+
+  function reason(err) {
+    if (err.name === 'AbortError') return 'нет ответа за ' + CONTACT_FORM_TIMEOUT_MS / 1000 + ' секунд';
+    if (err instanceof TypeError) return 'нет связи с Google (' + err.message + ')';
+    return err.message;
+  }
+
   async function send(data) {
-    if (!CONTACT_FORM_URL) throw new Error('CONTACT_FORM_URL is not set');
+    if (!SCRIPT_URL) throw new Error('SCRIPT_URL is not set');
     const controller = new AbortController();
     const timer = setTimeout(function () { controller.abort(); }, CONTACT_FORM_TIMEOUT_MS);
     try {
-      const response = await fetch(CONTACT_FORM_URL, {
+      const response = await fetch(SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(data),
         signal: controller.signal,
       });
       const result = await response.json();
-      if (!result.ok) throw new Error(result.error || 'unknown error');
+      if (!result.ok) throw new Error('скрипт ответил ошибкой ' + (result.error || 'unknown'));
     } finally {
       clearTimeout(timer);
     }
@@ -69,8 +78,10 @@ const MESSAGE_MAX_LENGTH = 1000;
       });
       form.style.display = 'none';
       thanks.style.display = 'block';
+      log('успешно');
     } catch (err) {
       console.error(err);
+      log('ошибка: ' + reason(err));
       error.hidden = false;
       setSending(false);
     }
