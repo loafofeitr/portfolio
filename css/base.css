@@ -23,3 +23,10 @@ h2 span { color: var(--accent); }
   font-family: inherit; transition: transform .2s, box-shadow .2s;
 }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(139,123,255,0.35); }
+
+/* Подсказка владелице после ссылок ?nolog / ?log (js/logger.js) */
+.log-notice {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000;
+  max-width: 90%; padding: 12px 18px; border-radius: 12px; text-align: center;
+  background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 14px;
+}
