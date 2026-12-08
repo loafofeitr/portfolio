@@ -17,6 +17,7 @@
 - [docs/sections.md](docs/sections.md) — блоки страницы и где лежат их стили и скрипты
 - [docs/contact-form.md](docs/contact-form.md) — форма обратной связи: как работает сейчас и утверждённая спецификация сохранения сообщений (Google-таблица + письмо на Gmail)
 - [docs/logging.md](docs/logging.md) — логи сайта: что записывается в таблицу (лист «Логи»), сроки хранения, сводка ошибок
+- [docs/security-review.md](docs/security-review.md) — проверка безопасности формы и логов: найденные проблемы и статус исправлений
 - [docs/tests.md](docs/tests.md) — автотесты: что проверяют и как запустить
 - [docs/design.md](docs/design.md) — цвета, шрифт, принятые решения по оформлению
 - [docs/preview.md](docs/preview.md) — превью с автообновлением и как оно устроено
